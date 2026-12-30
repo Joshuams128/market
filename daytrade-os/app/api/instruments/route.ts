@@ -8,5 +8,9 @@ export async function GET() {
     instruments: INSTRUMENTS.map(({ symbol, name, kind, sessionLabel, tradable }) => ({ symbol, name, kind, sessionLabel, tradable })),
     broker: { configured: brokerConfigured(), live: isLive() },
     explainer: !!process.env.ANTHROPIC_API_KEY,
+    liveData: {
+      stock: !!(process.env.ALPACA_KEY_ID && process.env.ALPACA_SECRET),
+      gold: !!process.env.TWELVEDATA_API_KEY,
+    },
   });
 }
