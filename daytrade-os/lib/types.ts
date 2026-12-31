@@ -38,6 +38,7 @@ export type Trade = {
   entry: number;
   exit: number;
   r: number; // result in R multiples
+  risk?: number; // stop distance in price, for sizing in reports
   reason: "target" | "stop" | "eod" | "tp1-stop" | "tp1-eod";
 };
 

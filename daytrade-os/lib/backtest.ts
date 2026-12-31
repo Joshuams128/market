@@ -46,6 +46,7 @@ function simulate(sig: Signal, day: Bar[], slipBps: number, eod: number): Trade 
         entry,
         exit,
         r: (dir * (exit - entry)) / risk,
+        risk,
         reason,
       };
     }
@@ -72,7 +73,7 @@ function simulateSplit(sig: Signal, day: Bar[], slipBps: number, eod: number): T
     const hitT2 = sig.side === "long" ? b.h >= sig.target : b.l <= sig.target;
     const end = nyMinutes(b.t) >= eod || i === day.length - 1;
     const out = (exit: number, reason: Trade["reason"], r: number): Trade => ({
-      strategy: sig.strategy, side: sig.side, entryTime: sig.time, exitTime: b.t, entry, exit, r, reason,
+      strategy: sig.strategy, side: sig.side, entryTime: sig.time, exitTime: b.t, entry, exit, r, reason, risk,
     });
     if (hitStop) {
       const stopR = rOf(sig.stop - dir * slip);
