@@ -17,11 +17,13 @@ const f = (n: number, d = 2) => (Number.isFinite(n) ? n.toFixed(d) : "inf");
 function ideal(trades: Trade[], risk: number) {
   let bal = START;
   let low = START;
-  for (const t of trades) {
-    bal += t.r * risk;
+  let bustAt = 0; // trade number where the account reached $0, if it did
+  for (let i = 0; i < trades.length; i++) {
+    bal += trades[i].r * risk;
     low = Math.min(low, bal);
+    if (bal <= 0) { bustAt = i + 1; bal = 0; break; }
   }
-  return { end: bal, low };
+  return { end: bal, low: Math.max(0, low), bustAt };
 }
 
 /**
@@ -76,7 +78,7 @@ async function main() {
           const i = ideal(tr, risk);
           const r = realistic(inst.symbol, tr, risk);
           console.log(
-            `[report]   $100 ${inst.symbol} risk=$${risk} ideal end=$${f(i.end)} low=$${f(i.low)} | real-size end=$${f(r.end)} low=$${f(r.low)} skipped=${r.skipped} sizeLimitedByBalance=${r.capped}`,
+            `[report]   $100 ${inst.symbol} risk=$${risk} ideal end=$${f(i.end)} low=$${f(i.low)}${i.bustAt ? ` hit $0 at trade ${i.bustAt} of ${tr.length}` : ""} | real-size end=$${f(r.end)} low=$${f(r.low)} skipped=${r.skipped} sizeLimitedByBalance=${r.capped}`,
           );
         }
       }
