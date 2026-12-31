@@ -21,6 +21,8 @@ export default function SignalCard({
   onDelete,
   onToast,
   onHowTo,
+  tracked,
+  onTrack,
 }: {
   t: TradeIdea;
   track: Tracked | null;
@@ -28,6 +30,8 @@ export default function SignalCard({
   onDelete: () => void;
   onToast: (msg: string, sub?: string) => void;
   onHowTo: () => void;
+  tracked: boolean;
+  onTrack: () => void;
 }) {
   const [copied, setCopied] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -129,6 +133,13 @@ export default function SignalCard({
           How to enter it
         </button>
       </div>
+      <button
+        onClick={onTrack}
+        disabled={tracked}
+        className="mt-2 w-full rounded-xl border border-violet-300/30 bg-violet-500/15 py-2 text-sm font-semibold disabled:opacity-70"
+      >
+        {tracked ? "✓ Tracking in Mock trades" : "Track it with fake money"}
+      </button>
     </article>
   );
 }

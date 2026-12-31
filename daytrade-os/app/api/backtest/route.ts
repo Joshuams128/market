@@ -14,14 +14,19 @@ export async function GET(req: Request) {
     strategy: q.get("strategy") || undefined,
     minScore: Number(q.get("minScore") ?? 0) || undefined,
     slippageBps: Number(q.get("slip") ?? 2),
+    exits: q.get("exits") === "split" ? "split" : "tp2",
   });
   return Response.json({
     instrument: inst.symbol,
     source,
     days,
+    exits: q.get("exits") === "split" ? "split" : "tp2",
+    firstBar: bars[0]?.t ?? null,
+    lastBar: bars.at(-1)?.t ?? null,
     overall: res.overall,
     byStrategy: res.byStrategy,
     recent: res.trades.slice(-15).reverse(),
+    results: res.trades.map((t) => ({ t: t.entryTime, r: Math.round(t.r * 1000) / 1000, s: t.strategy })),
     note:
       source === "mock"
         ? "Synthetic demo data: results mean nothing. Add data keys to backtest real prices."

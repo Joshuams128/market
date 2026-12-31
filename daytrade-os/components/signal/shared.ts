@@ -77,3 +77,25 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 export type Saved = TradeIdea;
+
+export const TRADES_KEY = "dto-hub-trades-v1";
+export const SETTINGS_KEY = "dto-hub-settings-v1";
+export const JOURNAL_KEY = "dto-journal-v1";
+
+export type JournalEntry = {
+  trade: TradeIdea;
+  addedAt: number;
+  final?: import("@/lib/track").Tracked; // frozen once the trade is finished
+};
+
+export function loadJSON<T>(key: string, fallback: T): T {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    return v ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function saveJSON(key: string, v: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch {}
+}

@@ -38,7 +38,7 @@ export type Trade = {
   entry: number;
   exit: number;
   r: number; // result in R multiples
-  reason: "target" | "stop" | "eod";
+  reason: "target" | "stop" | "eod" | "tp1-stop" | "tp1-eod";
 };
 
 export type BacktestStats = {
@@ -49,4 +49,7 @@ export type BacktestStats = {
   profitFactor: number;
   totalR: number;
   maxDrawdownR: number;
+  avgWinR: number;
+  avgLossR: number;
+  longestLosingStreak: number;
 };

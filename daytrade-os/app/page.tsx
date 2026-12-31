@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import HowToSheet from "@/components/signal/HowToSheet";
 import SetupFlow from "@/components/signal/SetupFlow";
 import SignalCard from "@/components/signal/SignalCard";
-import { DEFAULT_SETTINGS, MAX_SLOTS, type Settings } from "@/components/signal/shared";
+import Tabs from "@/components/signal/Tabs";
+import { DEFAULT_SETTINGS, JOURNAL_KEY, MAX_SLOTS, SETTINGS_KEY, TRADES_KEY, loadJSON, saveJSON, type JournalEntry, type Settings } from "@/components/signal/shared";
 import type { TradeIdea } from "@/lib/generate";
 import { trackTrade, type Tracked } from "@/lib/track";
 import type { Bar } from "@/lib/types";
@@ -12,8 +13,6 @@ import type { Bar } from "@/lib/types";
 type Inst = { symbol: string; name: string; kind: "stock" | "gold"; sessionLabel: string };
 type Toast = { id: number; msg: string; sub?: string };
 
-const TRADES_KEY = "dto-hub-trades-v1";
-const SETTINGS_KEY = "dto-hub-settings-v1";
 
 export default function SignalHub() {
   const [instruments, setInstruments] = useState<Inst[]>([]);
@@ -25,6 +24,7 @@ export default function SignalHub() {
   const [howTo, setHowTo] = useState<TradeIdea | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [journalIds, setJournalIds] = useState<string[]>([]);
   const [liveData, setLiveData] = useState<{ stock: boolean; gold: boolean } | null>(null);
 
   useEffect(() => {
@@ -35,6 +35,7 @@ export default function SignalHub() {
       const t = JSON.parse(localStorage.getItem(TRADES_KEY) || "[]");
       if (Array.isArray(t)) setTrades(t.slice(0, MAX_SLOTS));
     } catch {}
+    setJournalIds(loadJSON<JournalEntry[]>(JOURNAL_KEY, []).map((e) => e.trade.id));
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
     fetch("/api/instruments").then((r) => r.json()).then((j) => { setInstruments(j.instruments ?? []); setLiveData(j.liveData ?? null); });
@@ -89,6 +90,19 @@ export default function SignalHub() {
     [showToast],
   );
 
+  const trackIt = useCallback(
+    (t: TradeIdea) => {
+      const j = loadJSON<JournalEntry[]>(JOURNAL_KEY, []);
+      if (!j.some((e) => e.trade.id === t.id)) {
+        const next = [{ trade: t, addedAt: Date.now() }, ...j].slice(0, 200);
+        saveJSON(JOURNAL_KEY, next);
+        setJournalIds(next.map((e) => e.trade.id));
+      }
+      showToast("Added to Mock trades", "Follow it with fake money in the Mock trades tab");
+    },
+    [showToast],
+  );
+
   const used = trades.length;
   const full = used >= MAX_SLOTS;
   const selKind = instruments.find((i) => i.symbol === settings.symbol)?.kind;
@@ -124,6 +138,7 @@ export default function SignalHub() {
             </div>
             <span className="text-[10px] uppercase tracking-wider text-violet-200/70">{MAX_SLOTS - used} available</span>
           </div>
+          <Tabs />
         </header>
 
         <section className="mt-3 grid gap-3" aria-label="Signals">
@@ -145,6 +160,8 @@ export default function SignalHub() {
               onDelete={() => setTrades((p) => p.filter((x) => x.id !== t.id))}
               onToast={showToast}
               onHowTo={() => setHowTo(t)}
+              tracked={journalIds.includes(t.id)}
+              onTrack={() => trackIt(t)}
             />
           ))}
         </section>
