@@ -44,6 +44,7 @@ export type TradeIdea = {
   riskRequested: number;
   stopDistance: number;
   tooSmall: boolean;
+  capped: boolean; // stock size limited by account balance (no leverage)
   score: number;
   reasons: string[];
   reason: string;
@@ -181,6 +182,7 @@ export function generateTrade(inst: Instrument, bars: Bar[], source: DataSource,
   let halfSize: number;
   let actualRisk: number;
   let tooSmall: boolean;
+  let capped = false;
   if (inst.kind === "gold") {
     // goldTicket sizes from balance × risk%; passing riskAmount as a 100% "balance" sizes to that exact amount.
     const t = goldTicket(sig, riskAmount, 100);
@@ -194,6 +196,7 @@ export function generateTrade(inst: Instrument, bars: Bar[], source: DataSource,
     halfSize = Math.floor(s.qty / 2);
     actualRisk = s.qty * R;
     tooSmall = s.qty < 1;
+    capped = s.capped;
   }
 
   steps.push({
@@ -201,7 +204,7 @@ export function generateTrade(inst: Instrument, bars: Bar[], source: DataSource,
     label: "Sizing the trade to your risk",
     detail: tooSmall
       ? `$${riskAmount.toFixed(0)} is too small for the smallest size at a ${R.toFixed(2)} stop`
-      : `${size} ${inst.kind === "gold" ? "lots" : "shares"} risks $${actualRisk.toFixed(2)} at a ${R.toFixed(2)} stop`,
+      : `${size} ${inst.kind === "gold" ? "lots" : "shares"} risks $${actualRisk.toFixed(2)} at a ${R.toFixed(2)} stop${capped ? " (size limited by your balance)" : ""}`,
   });
 
   const driftR = R > 0 ? (dir * (last.c - sig.entry)) / R : 0;
@@ -228,6 +231,7 @@ export function generateTrade(inst: Instrument, bars: Bar[], source: DataSource,
     riskRequested: r2(riskAmount),
     stopDistance: r2(R),
     tooSmall,
+    capped,
     score: sig.score,
     reasons: sig.reasons,
     reason: `${strategyName}: ${sig.reasons.join("; ")}.`,

@@ -89,7 +89,12 @@ export default function SignalCard({
         <span className="font-bold tabular-nums">{t.size} {t.sizeUnit}</span>
       </button>
       <p className="mt-1 text-xs text-violet-200/70">
-        Risks ${money(t.riskAmount)} if the stop is hit{t.riskAmount < t.riskRequested - 0.5 ? ` (rounded down from $${money(t.riskRequested)})` : ""}.
+        Risks ${money(t.riskAmount)} if the stop is hit
+        {t.capped
+          ? `, less than your $${money(t.riskRequested)} because the size can't cost more than your balance.`
+          : t.riskAmount < t.riskRequested - 0.5
+            ? ` (rounded down from $${money(t.riskRequested)}).`
+            : "."}
       </p>
 
       {t.tooSmall && <p className="mt-2 rounded-lg bg-amber-400/10 p-2 text-xs text-amber-200">Your risk amount is too small for the smallest size at this stop. Raise it or skip this one.</p>}

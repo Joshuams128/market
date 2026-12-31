@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import Chart from "@/components/Chart";
 import type { BacktestStats, Bar, Signal } from "@/lib/types";
 
@@ -99,7 +100,7 @@ export default function Page() {
   return (
     <main className="mx-auto max-w-7xl p-4 md:p-6">
       <header className="flex flex-wrap items-center gap-3 mb-4">
-        <a href="/" className="text-sm text-violet-300 hover:underline">← Signal Hub</a>
+        <Link href="/" className="text-sm text-violet-300 hover:underline">← Signal Hub</Link>
         <h1 className="text-xl font-semibold tracking-tight">DayTrade OS</h1>
         {mock && <span className="rounded bg-amber-500/15 text-amber-300 text-xs px-2 py-1">DEMO DATA — synthetic prices</span>}
         {data && !mock && <span className="rounded bg-emerald-500/15 text-emerald-300 text-xs px-2 py-1">Live data: {data.source}</span>}

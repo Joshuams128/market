@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import HowToSheet from "@/components/signal/HowToSheet";
 import SetupFlow from "@/components/signal/SetupFlow";
@@ -152,7 +153,7 @@ export default function SignalHub() {
           Not financial advice. Signals come from fixed rules and can lose money. Check every trade before you place it.
         </p>
         <p className="mt-2 text-center text-[11px]">
-          <a href="/pro" className="text-violet-300 underline">Chart and backtest view</a>
+          <Link href="/pro" className="text-violet-300 underline">Chart and backtest view</Link>
         </p>
       </div>
 
