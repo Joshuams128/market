@@ -4,7 +4,7 @@ import Link from "next/link";
 import Chart from "@/components/Chart";
 import type { BacktestStats, Bar, Signal } from "@/lib/types";
 
-type Inst = { symbol: string; name: string; kind: "stock" | "gold"; sessionLabel: string; tradable: string };
+type Inst = { symbol: string; name: string; kind: "stock" | "gold" | "fx" | "crypto"; sessionLabel: string; tradable: string };
 type Sig = Signal & {
   sizing: { qty: number; riskAmount: number; notional: number; capped: boolean } | null;
   ticket: { action: string; lots: number; entry: number; stopLoss: number; takeProfit: number; riskAmount: number; stopDistance: number; tooSmall: boolean } | null;

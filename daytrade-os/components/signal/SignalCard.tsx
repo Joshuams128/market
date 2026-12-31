@@ -36,6 +36,8 @@ export default function SignalCard({
   const [copied, setCopied] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const sell = t.side === "short";
+  const dp = t.decimals ?? 2;
+  const px = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const status = track?.status ?? (t.orderType === "limit" ? "pending" : "open");
   const label = track?.label ?? (t.orderType === "limit" ? "Pending" : "Open");
 
@@ -75,12 +77,12 @@ export default function SignalCard({
         {levels.map((l) => (
           <button
             key={l.key}
-            onClick={() => copy(l.key, l.name, l.value.toFixed(2))}
+            onClick={() => copy(l.key, l.name, l.value.toFixed(dp))}
             className="rounded-lg bg-black/25 border border-white/10 px-1.5 py-2 text-center active:scale-95 transition"
-            aria-label={`Copy ${l.name} ${l.value.toFixed(2)}`}
+            aria-label={`Copy ${l.name} ${l.value.toFixed(dp)}`}
           >
             <span className="block text-[9px] uppercase tracking-wider text-violet-200/70">{l.name} {copied === l.key ? "✓" : ""}</span>
-            <span className={`block text-[13px] font-bold tabular-nums ${l.tone}`}>{money(l.value)}</span>
+            <span className={`block text-[13px] font-bold tabular-nums ${l.tone}`}>{px(l.value)}</span>
           </button>
         ))}
       </div>
@@ -120,7 +122,7 @@ export default function SignalCard({
       </div>
       <div className="mt-1 flex justify-between text-[10px] text-violet-200/60">
         <span>Stop</span>
-        <span>{track?.last != null ? `Now ${money(track.last)}` : ""}</span>
+        <span>{track?.last != null ? `Now ${px(track.last)}` : ""}</span>
         <span>TP2</span>
       </div>
       <p className="mt-1 text-[10px] text-violet-200/50">Signal {fmtTime(t.time, tz)} · checklist {t.score}/100 (not a win chance)</p>

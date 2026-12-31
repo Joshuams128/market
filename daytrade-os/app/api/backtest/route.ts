@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const inst = bySymbol(q.get("symbol") ?? "");
   if (!inst) return Response.json({ error: "Unknown symbol" }, { status: 400 });
-  const days = Math.min(60, Math.max(5, Number(q.get("days") ?? 30)));
+  const days = Math.min(250, Math.max(5, Number(q.get("days") ?? 30)));
   const { bars, source } = await getBars(inst, days);
   const res = backtest(inst.symbol, bars, {
     session: inst.session,

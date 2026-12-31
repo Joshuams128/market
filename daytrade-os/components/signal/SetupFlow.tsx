@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { GenResult, StepTrace, TradeIdea } from "@/lib/generate";
+import { displaySymbol, type GenResult, type StepTrace, type TradeIdea } from "@/lib/generate";
 import { ACCOUNTS, TIMEZONES, tzOffset, type Settings } from "./shared";
 
-type Inst = { symbol: string; name: string; kind: "stock" | "gold"; sessionLabel: string };
+type Inst = { symbol: string; name: string; kind: "stock" | "gold" | "fx" | "crypto"; sessionLabel: string };
 
 const STEP_TITLES = ["Choose a market", "Your account", "Trade parameters", "Generating…"];
 const STEP_MS = 650;
@@ -24,7 +24,7 @@ export default function SetupFlow({
   const [step, setStep] = useState(settings.symbol ? 3 : 1);
   const inst = instruments.find((i) => i.symbol === settings.symbol);
   const set = (p: Partial<Settings>) => onChange({ ...settings, ...p });
-  const display = settings.symbol === "XAUUSD" ? "XAU/USD" : settings.symbol;
+  const display = displaySymbol(settings.symbol);
 
   return (
     <div className="hub-bg fixed inset-0 z-40 flex flex-col overflow-y-auto">
@@ -63,10 +63,10 @@ export default function SetupFlow({
                 >
                   <Pulse />
                   <span className="flex-1">
-                    <span className="block font-semibold">{i.symbol === "XAUUSD" ? "XAU/USD" : i.symbol}</span>
-                    <span className="block text-xs text-violet-200/70">{i.kind === "gold" ? "Gold spot" : i.symbol === "GLD" ? "Gold ETF" : "US stock"} · {i.sessionLabel}</span>
+                    <span className="block font-semibold">{displaySymbol(i.symbol)}</span>
+                    <span className="block text-xs text-violet-200/70">{kindLabel(i)} · {i.sessionLabel}</span>
                   </span>
-                  <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-violet-100">{i.kind === "gold" ? "Commodity" : "Stock"}</span>
+                  <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-violet-100">{i.kind === "gold" ? "Commodity" : i.kind === "fx" ? "FX" : i.kind === "crypto" ? "Crypto" : "Stock"}</span>
                 </button>
               ))}
             </div>
@@ -97,7 +97,7 @@ export default function SetupFlow({
                 <Pulse />
                 <span className="flex-1">
                   <span className="block font-semibold">{display}</span>
-                  <span className="block text-xs text-violet-200/70">{inst?.kind === "gold" ? "Gold spot" : inst?.name} · {inst?.sessionLabel}</span>
+                  <span className="block text-xs text-violet-200/70">{inst ? kindLabel(inst) : ""} · {inst?.sessionLabel}</span>
                 </span>
                 <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide">Change</span>
               </button>
@@ -268,6 +268,13 @@ function NumberInput({ value, onChange }: { value: number; onChange: (n: number)
       />
     </span>
   );
+}
+
+function kindLabel(i: Inst) {
+  if (i.kind === "gold") return "Gold spot";
+  if (i.kind === "fx") return "Forex";
+  if (i.kind === "crypto") return "Crypto";
+  return i.symbol === "GLD" ? "Gold ETF" : "US stock";
 }
 
 export function Pulse() {

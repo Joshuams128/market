@@ -11,6 +11,8 @@ export async function GET() {
     liveData: {
       stock: !!(process.env.ALPACA_KEY_ID && process.env.ALPACA_SECRET),
       gold: !!process.env.TWELVEDATA_API_KEY,
+      fx: !!process.env.TWELVEDATA_API_KEY,
+      crypto: true, // Alpaca crypto data needs no key
     },
   });
 }

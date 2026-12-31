@@ -1,5 +1,4 @@
 import { atr, ema, groupByDay, nyMinutes, vwap } from "./indicators";
-import { goldTicket } from "./gold";
 import type { Instrument } from "./instruments";
 import { sizePosition } from "./risk";
 import { STRATEGIES, scanDay, scanLatest } from "./strategies";
@@ -26,7 +25,7 @@ export type TradeIdea = {
   id: string;
   symbol: string;
   display: string; // e.g. XAU/USD
-  category: "Commodity" | "ETF" | "Stock";
+  category: "Commodity" | "FX" | "Crypto" | "ETF" | "Stock";
   side: "long" | "short";
   action: "BUY" | "SELL";
   strategy: string;
@@ -38,7 +37,8 @@ export type TradeIdea = {
   tp1: number; // 1R
   tp2: number; // engine target (2R)
   size: number; // lots (gold) or shares
-  sizeUnit: "lots" | "shares";
+  sizeUnit: "lots" | "shares" | "units";
+  decimals: number; // price decimals (5 for EUR/USD, 2 otherwise)
   halfSize: number; // size per order if split across TP1 / TP2
   riskAmount: number; // actual $ at risk at this size
   riskRequested: number;
@@ -68,9 +68,12 @@ const MAX_RISK_PCT = 2; // same ceiling as the order endpoint
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-export const displaySymbol = (s: string) => (s === "XAUUSD" ? "XAU/USD" : s);
+const PAIRS: Record<string, string> = { XAUUSD: "XAU/USD", EURUSD: "EUR/USD", BTCUSD: "BTC/USD", ETHUSD: "ETH/USD" };
+export const displaySymbol = (s: string) => PAIRS[s] ?? s;
 const categoryOf = (inst: Instrument): TradeIdea["category"] =>
-  inst.kind === "gold" ? "Commodity" : inst.symbol === "GLD" ? "ETF" : "Stock";
+  inst.kind === "gold" ? "Commodity" : inst.kind === "fx" ? "FX" : inst.kind === "crypto" ? "Crypto" : inst.symbol === "GLD" ? "ETF" : "Stock";
+/** MT5 contract size per lot: gold 100 oz, EUR/USD 100,000 euros. Check your broker. */
+const LOT_SIZE: Partial<Record<Instrument["kind"], number>> = { gold: 100, fx: 100_000 };
 
 function sourceLabel(s: DataSource) {
   return s === "alpaca" ? "Alpaca market data" : s === "twelvedata" ? "Twelve Data" : "demo data (synthetic prices)";
@@ -183,13 +186,25 @@ export function generateTrade(inst: Instrument, bars: Bar[], source: DataSource,
   let actualRisk: number;
   let tooSmall: boolean;
   let capped = false;
-  if (inst.kind === "gold") {
-    // goldTicket sizes from balance × risk%; passing riskAmount as a 100% "balance" sizes to that exact amount.
-    const t = goldTicket(sig, riskAmount, 100);
-    size = t.lots;
-    halfSize = Math.floor((t.lots / 2) * 100) / 100;
-    actualRisk = t.lots * R * 100;
-    tooSmall = t.tooSmall;
+  const lot = LOT_SIZE[inst.kind];
+  let unit: TradeIdea["sizeUnit"] = "shares";
+  if (lot) {
+    // Lots, rounded down to the 0.01 step (same rule as goldTicket in lib/gold.ts).
+    unit = "lots";
+    size = Math.floor((riskAmount / (R * lot)) * 100) / 100;
+    halfSize = Math.floor((size / 2) * 100) / 100;
+    actualRisk = size * R * lot;
+    tooSmall = size < 0.01;
+  } else if (inst.kind === "crypto") {
+    // Fractional coins, rounded down to 0.0001, and never costing more than the balance.
+    unit = "units";
+    const raw = riskAmount / R;
+    const maxUnits = balance / sig.entry;
+    capped = raw > maxUnits;
+    size = Math.floor(Math.min(raw, maxUnits) * 10_000) / 10_000;
+    halfSize = Math.floor((size / 2) * 10_000) / 10_000;
+    actualRisk = size * R;
+    tooSmall = size < 0.0001;
   } else {
     const s = sizePosition(sig.entry, sig.stop, { equity: balance, riskPct: (riskAmount / balance) * 100, maxPositionPct: 100 });
     size = s.qty;
@@ -198,13 +213,15 @@ export function generateTrade(inst: Instrument, bars: Bar[], source: DataSource,
     tooSmall = s.qty < 1;
     capped = s.capped;
   }
+  const dp = inst.kind === "fx" ? 5 : 2;
+  const rp = (n: number) => Math.round(n * 10 ** dp) / 10 ** dp;
 
   steps.push({
     id: "risk",
     label: "Sizing the trade to your risk",
     detail: tooSmall
-      ? `$${riskAmount.toFixed(0)} is too small for the smallest size at a ${R.toFixed(2)} stop`
-      : `${size} ${inst.kind === "gold" ? "lots" : "shares"} risks $${actualRisk.toFixed(2)} at a ${R.toFixed(2)} stop${capped ? " (size limited by your balance)" : ""}`,
+      ? `$${riskAmount.toFixed(0)} is too small for the smallest size at a ${R.toFixed(dp)} stop`
+      : `${size} ${unit} risks $${actualRisk.toFixed(2)} at a ${R.toFixed(dp)} stop${capped ? " (size limited by your balance)" : ""}`,
   });
 
   const driftR = R > 0 ? (dir * (last.c - sig.entry)) / R : 0;
@@ -220,22 +237,23 @@ export function generateTrade(inst: Instrument, bars: Bar[], source: DataSource,
     strategyName,
     orderType: opts.orderType,
     time: sig.time,
-    entry: r2(sig.entry),
-    stop: r2(sig.stop),
-    tp1: r2(tp1),
-    tp2: r2(sig.target),
+    entry: rp(sig.entry),
+    stop: rp(sig.stop),
+    tp1: rp(tp1),
+    tp2: rp(sig.target),
     size,
-    sizeUnit: inst.kind === "gold" ? "lots" : "shares",
+    sizeUnit: unit,
+    decimals: dp,
     halfSize,
     riskAmount: r2(actualRisk),
     riskRequested: r2(riskAmount),
-    stopDistance: r2(R),
+    stopDistance: rp(R),
     tooSmall,
     capped,
     score: sig.score,
     reasons: sig.reasons,
     reason: `${strategyName}: ${sig.reasons.join("; ")}.`,
-    lastPrice: r2(last.c),
+    lastPrice: rp(last.c),
     driftR: Math.round(driftR * 100) / 100,
     source,
     replay,

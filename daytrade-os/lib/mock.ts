@@ -13,15 +13,15 @@ function rng(seed: number) {
   };
 }
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const BASE: Record<string, number> = { SPY: 560, QQQ: 480, AAPL: 230, NVDA: 140, TSLA: 320, MSFT: 430, AMD: 160, GLD: 245, XAUUSD: 2650 };
+const BASE: Record<string, number> = { SPY: 560, QQQ: 480, AAPL: 230, NVDA: 140, TSLA: 320, MSFT: 430, AMD: 160, META: 600, GLD: 245, XAUUSD: 2650, EURUSD: 1.04, BTCUSD: 95000, ETHUSD: 3400 };
 
 /** Synthetic 5-minute bars for `days` weekdays ending today. DEMO DATA ONLY. */
 export function mockBars(inst: Instrument, days: number): Bar[] {
   const out: Bar[] = [];
   const rand = rng(hash(inst.symbol));
   let price = BASE[inst.symbol] ?? 100;
-  const vol = inst.kind === "gold" ? 0.0007 : 0.0009; // per-bar volatility
-  const [startMin, endMin] = inst.kind === "gold" ? [2 * 60, 16 * 60] : [9 * 60 + 30, 16 * 60];
+  const vol = { gold: 0.0007, fx: 0.0003, crypto: 0.0018, stock: 0.0009 }[inst.kind]; // per-bar volatility
+  const [startMin, endMin] = inst.kind === "gold" || inst.kind === "fx" ? [2 * 60, 16 * 60] : [9 * 60 + 30, 16 * 60];
   const now = new Date();
   const list: Date[] = [];
   for (let i = 0; list.length < days; i++) {
@@ -36,7 +36,7 @@ export function mockBars(inst: Instrument, days: number): Bar[] {
       if (t > now.getTime()) break;
       const o = price;
       const shock = (rand() - 0.5) * 2 * vol * o;
-      const c = Math.max(1, o + shock + drift * o);
+      const c = Math.max(o * 0.5, o + shock + drift * o);
       const wick = rand() * vol * o * 0.8;
       const h = Math.max(o, c) + wick * rand();
       const l = Math.min(o, c) - wick * rand();

@@ -3,17 +3,18 @@ import { useEffect, useState } from "react";
 import Tabs from "@/components/signal/Tabs";
 import { DEFAULT_SETTINGS, SETTINGS_KEY, loadJSON, money, type Settings } from "@/components/signal/shared";
 import { statsOf } from "@/lib/backtest";
+import { displaySymbol } from "@/lib/generate";
 import type { BacktestStats, Trade } from "@/lib/types";
 
-type Inst = { symbol: string; kind: "stock" | "gold" };
+type Inst = { symbol: string; kind: "stock" | "gold" | "fx" | "crypto" };
 type Res = { symbol: string; source: string; overall: BacktestStats; results: { t: number; r: number; s: string }[]; firstBar: number | null; lastBar: number | null; error?: string };
 
 const STRAT: Record<string, string> = { orb: "Opening Range Breakout", "vwap-pullback": "VWAP / EMA Pullback" };
 
 export default function StrategyTest() {
   const [instruments, setInstruments] = useState<Inst[]>([]);
-  const [pick, setPick] = useState("stocks");
-  const [days, setDays] = useState(60);
+  const [pick, setPick] = useState("all");
+  const [days, setDays] = useState(250);
   const [exits, setExits] = useState<"split" | "tp2">("split");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [running, setRunning] = useState("");
@@ -26,8 +27,13 @@ export default function StrategyTest() {
     fetch("/api/instruments").then((r) => r.json()).then((j) => setInstruments(j.instruments ?? []));
   }, []);
 
-  async function run() {
-    const list = pick === "stocks" ? instruments.filter((i) => i.kind === "stock").map((i) => i.symbol) : [pick];
+  async function run(which = pick) {
+    const list =
+      which === "all"
+        ? instruments.map((i) => i.symbol)
+        : which === "stocks"
+          ? instruments.filter((i) => i.kind === "stock").map((i) => i.symbol)
+          : [which];
     const out: Res[] = [];
     setRes([]);
     for (const sym of list) {
@@ -67,16 +73,18 @@ export default function StrategyTest() {
           <label className="grid gap-1 text-sm">
             Markets
             <select value={pick} onChange={(e) => setPick(e.target.value)} className="input">
-              <option value="stocks">All US stocks and ETFs</option>
-              {instruments.map((i) => <option key={i.symbol} value={i.symbol}>{i.symbol === "XAUUSD" ? "XAU/USD (gold spot)" : i.symbol}</option>)}
+              <option value="all">All markets</option>
+              <option value="stocks">US stocks and ETFs only</option>
+              {instruments.map((i) => <option key={i.symbol} value={i.symbol}>{displaySymbol(i.symbol)}</option>)}
             </select>
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="grid gap-1 text-sm">
               Period
               <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="input">
-                <option value={30}>Last 30 trading days</option>
-                <option value={60}>Last 60 trading days</option>
+                <option value={60}>About 3 months</option>
+                <option value={120}>About 6 months</option>
+                <option value={250}>About 1 year</option>
               </select>
             </label>
             <label className="grid gap-1 text-sm">
@@ -87,9 +95,15 @@ export default function StrategyTest() {
               </select>
             </label>
           </div>
-          <button onClick={run} disabled={!!running || !instruments.length} className="btn-primary disabled:opacity-60">
-            {running ? `Testing ${running}…` : "Run the test"}
+          <button onClick={() => { setPick("all"); run("all"); }} disabled={!!running || !instruments.length} className="btn-primary disabled:opacity-60">
+            {running ? `Testing ${displaySymbol(running)}…` : "Test all markets"}
           </button>
+          {pick !== "all" && (
+            <button onClick={() => run()} disabled={!!running} className="rounded-xl border border-white/15 bg-white/10 py-2 text-sm font-semibold disabled:opacity-60">
+              Test only {pick === "stocks" ? "US stocks" : displaySymbol(pick)}
+            </button>
+          )}
+          <p className="text-[11px] text-violet-200/60">Gold and EUR/USD only reach back about 3 weeks of 5-minute prices on the free Twelve Data plan.</p>
         </section>
 
         {demo && (
@@ -131,7 +145,7 @@ export default function StrategyTest() {
               <tbody>
                 {res.map((r) => (
                   <tr key={r.symbol} className="border-t border-white/10">
-                    <td className="py-1">{r.symbol === "XAUUSD" ? "XAU/USD" : r.symbol}</td>
+                    <td className="py-1">{displaySymbol(r.symbol)}</td>
                     {r.error ? <td colSpan={4} className="text-red-300">{r.error}</td> : (
                       <>
                         <td>{r.overall.trades}</td><td>{r.overall.trades ? `${Math.round(r.overall.winRate * 100)}%` : "–"}</td>

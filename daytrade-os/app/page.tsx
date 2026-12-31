@@ -10,7 +10,7 @@ import type { TradeIdea } from "@/lib/generate";
 import { trackTrade, type Tracked } from "@/lib/track";
 import type { Bar } from "@/lib/types";
 
-type Inst = { symbol: string; name: string; kind: "stock" | "gold"; sessionLabel: string };
+type Inst = { symbol: string; name: string; kind: "stock" | "gold" | "fx" | "crypto"; sessionLabel: string };
 type Toast = { id: number; msg: string; sub?: string };
 
 
@@ -25,7 +25,7 @@ export default function SignalHub() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [journalIds, setJournalIds] = useState<string[]>([]);
-  const [liveData, setLiveData] = useState<{ stock: boolean; gold: boolean } | null>(null);
+  const [liveData, setLiveData] = useState<Record<string, boolean> | null>(null);
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from localStorage (must run after hydration) */
